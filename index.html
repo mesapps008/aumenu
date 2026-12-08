@@ -219,7 +219,7 @@ const ICO={volaille:'🍗',boeuf:'🥩',porc:'🥓',poisson:'🐟',oeuf:'🥚',v
 const BY=Object.fromEntries(R.map(x=>[x.n,x]));
 let S={pers:6,sg:false,fz:true,fav:[],weeks:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('menus1')||'{}'))}catch(e){}
-if(S.v!==2){S.v=2;S.weeks={}}
+if(S.v!==3){S.v=3;S.weeks={}}
 const save=()=>{try{localStorage.setItem('menus1',JSON.stringify(S))}catch(e){}};
 let view='semaine',off=0,open=null,back=null,step=-1,q='',onlySeason=true;
 const monday=o=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+7*o);return d};
@@ -237,36 +237,41 @@ const GRP={bxl:'chou',chouvert:'chou',chourouge:'chou',kale:'chou',choufleur:'ch
 const MAX={carotte:3,tomate:2,salade:2,celeri:2};
 const groups=x=>[...new Set(x.i.filter(([k])=>I[k].c==='V'||I[k].c==='S').map(([k])=>GRP[k]||k))];
 const excess=names=>{const c={};names.forEach(n=>groups(BY[n]).forEach(g=>c[g]=(c[g]||0)+1));return Object.entries(c).reduce((s,[g,v])=>s+Math.max(0,v-(MAX[g]||1)),0)};
-const starch=x=>x.i.find(([k])=>I[k].c==='F')[0];
+// rotation des féculents : riz et pommes de terre 2 fois au plus, tous les autres 1 fois, jamais 2 jours de suite
+const FG={spaghetti:'pates',lasagne:'pates',risotto:'riz',boulgour:'semoule',patate:'pdt'};
+const starch=x=>{const k=x.i.find(([k])=>I[k].c==='F')[0];return FG[k]||k};
+const FMAX={pdt:2,riz:2};
+const fexcess=d=>{const c={};let e=0;d.forEach((n,i)=>{if(!n)return;const s=starch(BY[n]);c[s]=(c[s]||0)+1;if(c[s]>(FMAX[s]||1))e++;if(i&&d[i-1]&&starch(BY[d[i-1]])===s)e++});return e};
 const gluten=x=>x.i.filter(([k])=>I[k].g===1);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function pick(day,fam,m,used,recent,starches){
+function pick(day,fam,m,used,recent,week){
   let c=R.filter(x=>ok(x,m)&&!used.includes(x.n));
   const keep=f=>{const n=c.filter(f);if(n.length)c=n};
   if(day<5){const n=c.filter(x=>x.t<=30);if(n.length)c=n;else keep(x=>x.t<=45)}
   const base=excess(used);keep(x=>excess(used.concat(x.n))===base);
+  const put=x=>{const d=week.slice();d[day]=x.n;return fexcess(d)};
+  const low=Math.min(...c.map(put));keep(x=>put(x)===low);
   if(fam)keep(x=>x.f===fam);
-  keep(x=>(starches[starch(x)]||0)<2);
   if(used.filter(n=>frozen(BY[n],m)).length>=3)keep(x=>!frozen(x,m));
   keep(x=>!recent.includes(x.n));
   const w=c.flatMap(x=>Array((inSeason(x,m)?3:1)*(S.fav.includes(x.n)?2:1)).fill(x));
   return w[Math.random()*w.length|0].n;
 }
 function recentNames(o){return[o-2,o-1].flatMap(i=>(S.weeks[key(monday(i))]||{d:[]}).d)}
-function build(o,old){let best,score=1e9;for(let t=0;t<60&&score;t++){const w=attempt(o,old),s=excess(w.d);if(s<score){best=w;score=s}}return best}
+function build(o,old){let best,score=1e9;for(let t=0;t<60&&score;t++){const w=attempt(o,old),s=excess(w.d)+fexcess(w.d);if(s<score){best=w;score=s}}return best}
 function attempt(o,old){
-  const m=monthOf(o),w=old||{d:[],lock:[],done:[],chk:{}},d=Array(7),used=[],st={};
-  const put=(i,n)=>{d[i]=n;used.push(n);const s=starch(BY[n]);st[s]=(st[s]||0)+1};
+  const m=monthOf(o),w=old||{d:[],lock:[],done:[],chk:{}},d=Array(7),used=[];
+  const put=(i,n)=>{d[i]=n;used.push(n)};
   for(let i=0;i<7;i++)if(w.lock[i]&&BY[w.d[i]])put(i,w.d[i]);
   const fams=['volaille','vege','poisson','boeuf','porc','oeuf','vege'];
   used.forEach(n=>{const k=fams.indexOf(BY[n].f);fams.splice(k<0?0:k,1)});
   shuffle(fams);
-  for(let i=0;i<7;i++)if(!d[i])put(i,pick(i,fams.pop(),m,used,recentNames(o).concat(w.d),st));
+  for(let i=0;i<7;i++)if(!d[i])put(i,pick(i,fams.pop(),m,used,recentNames(o).concat(w.d),d));
   return{d,lock:w.lock,done:w.lock.map((l,i)=>l&&w.done[i]),chk:{}};
 }
 function week(o){const k=key(monday(o));let w=S.weeks[k];if(!w||w.d.some(n=>!BY[n])){w=S.weeks[k]=build(o);save()}return w}
-function swap(i){const w=week(off),st={};w.d.forEach((n,j)=>{if(j!==i){const s=starch(BY[n]);st[s]=(st[s]||0)+1}});
-  const others=w.d.filter((n,j)=>j!==i),old=w.d[i];let n=pick(i,BY[old].f,monthOf(off),others.concat(old).filter(n=>n!==old),recentNames(off).concat(old),st);w.d[i]=n;w.done[i]=false;w.chk={};save();render()}
+function swap(i){const w=week(off),old=w.d[i],others=w.d.filter((n,j)=>j!==i),d=w.d.slice();d[i]=null;
+  w.d[i]=pick(i,BY[old].f,monthOf(off),others.concat(old),recentNames(off),d);w.done[i]=false;w.chk={};save();render()}
 const fr=n=>String(n).replace('.',',');
 function qty(k,v){const u=I[k].u;
   if(u==='g'){if(v>=1000)return fr(Math.round(v/50)/20)+' kg';return Math.max(5,Math.round(v/10)*10)+' g'}
