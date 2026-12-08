@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Au menu cette semaine</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#2f6b3f">
+<meta name="apple-mobile-web-app-title" content="Au menu">
+<meta name="claude:search" content="Planificateur de soupers de la semaine avec recettes de saison en Belgique. On compose sept repas, on en remplace, on garde des favoris et on coche la liste de courses, avec une version sans gluten.">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf7ef;--card:#fff;--ink:#1f1b12;--mut:#625b4c;--acc:#2f6b3f;--accink:#fff;--line:#e4dccb;--warn:#fff0c2}
+@media(prefers-color-scheme:dark){:root{--bg:#17160f;--card:#222018;--ink:#f3efe4;--mut:#bdb6a4;--acc:#9ed3a8;--accink:#10240f;--line:#3b382c;--warn:#463a12}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lexend,Verdana,sans-serif;letter-spacing:.01em;text-align:left}
+main{max-width:620px;margin:auto;padding:14px 14px 96px}h1{font-size:1.45rem;line-height:1.3;margin:6px 0}h2{font-size:1.15rem;margin:22px 0 8px}
+button,select{font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer}
+button.on,button.main{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card.done{opacity:.55}.day{font-weight:700;color:var(--acc)}.name{display:block;width:100%;border:0;padding:4px 0;text-align:left;font-weight:500;background:none}
+.meta{color:var(--mut);font-size:.9rem}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;font-size:.82rem;padding:8px 2px}
+label.item{display:flex;gap:12px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--line)}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--acc)}input:checked+span{text-decoration:line-through;color:var(--mut)}
+.warn{background:var(--warn);border-radius:12px;padding:10px 12px;margin:10px 0}.small{font-size:.85rem}
+li{margin-bottom:10px}input[type=search]{font:inherit;width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.cook{font-size:1.35rem;min-height:40vh}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+// cat: F féculent, P protéine, V légume frais (m = mois), S légume surgelé/bocal, O autre
+// g: 1 = contient du gluten (alt = remplaçant), 2 = à vérifier sur l'étiquette
+const I={};
+const add=(k,n,c,u,r,x={})=>I[k]={n,c,u,r,...x};
+const L='Fruits & légumes',B='Boucherie & poisson',C='Crèmerie & œufs',E='Épicerie',SU='Surgelés';
+const v=(k,n,u,m)=>add(k,n,'V',u,L,{m});
+v('carotte','Carottes','g',[1,2,4,5,6,7,8,9,10,11,12]);
+v('poireau','Poireaux','g',[1,2,3,4,9,10,11,12]);
+v('chicon','Chicons','g',[1,2,3,11,12]);
+v('bxl','Choux de Bruxelles','g',[1,2,3,9,10,11,12]);
+v('chouvert','Chou vert (Savoie)','g',[1,2,8,9,10,11,12]);
+v('chourouge','Chou rouge','g',[8,9,10,11,12]);
+v('kale','Chou frisé (kale)','g',[1,2,3,9,10,11,12]);
+v('choufleur','Chou-fleur','g',[3,4,5,6,7,8,9,10,11,12]);
+v('brocoli','Brocoli','g',[6,7,8,9,10,11]);
+v('celerirave','Céleri-rave','g',[1,9,10,11,12]);
+v('celeri','Céleri vert (branches)','g',[1,2,3,6,7,8,9,10,11,12]);
+v('potimarron','Potimarron','g',[9,10,11,12]);
+v('butternut','Courge butternut','g',[9,10,11,12]);
+v('panais','Panais','g',[1,2,9,10,11,12]);
+v('navet','Navets','g',[1,2,3,6,7,8,9,10,11,12]);
+v('champi','Champignons','g',[1,2,3,4,5,6,7,8,9,10,11,12]);
+v('epinard','Épinards frais','g',[1,2,3,4,5,6,7,8,9,10,11]);
+v('betterave','Betteraves rouges','g',[7,8,9,10,11,12]);
+v('mache','Mâche','g',[1,2,3,9,12]);
+v('salade','Salade','g',[3,5,6,7,8,9,10,11,12]);
+v('bette','Bettes','g',[4,5,6,7,8,9,10,11,12]);
+v('courgette','Courgettes','g',[6,7,8,9,10]);
+v('tomate','Tomates fraîches','g',[7,8,9,10]);
+v('poivron','Poivrons','g',[7,8,9,10]);
+v('aubergine','Aubergines','g',[7,8,9,10]);
+v('concombre','Concombres','g',[7,8,9,10]);
+v('haricot','Haricots verts frais','g',[7,8,9,10]);
+v('fenouil','Fenouil','g',[6,7,8,9,10]);
+v('asperge','Asperges vertes','g',[4,5,6]);
+v('radis','Radis','g',[5,6,7,8,9,10]);
+v('petitpois','Petits pois frais (écossés)','g',[5,6,7,8]);
+add('pelees','Tomates pelées en boîte','S','g',E);
+add('surpois','Petits pois surgelés','S','g',SU);
+add('surharicot','Haricots verts surgelés','S','g',SU);
+add('surepinard','Épinards hachés surgelés','S','g',SU);
+add('oignon','Oignons','O','pièce',L);
+add('ail','Ail','O','gousse',L);
+add('citron','Citrons','O','pièce',L);
+add('herbes','Herbes fraîches (persil, ciboulette…)','O','botte',L);
+add('gingembre','Gingembre frais','O','g',L);
+add('pdt','Pommes de terre','F','g',L);
+add('patate','Patates douces','F','g',L);
+add('riz','Riz','F','g',E);
+add('risotto','Riz à risotto','F','g',E);
+add('quinoa','Quinoa','F','g',E,{g:2});
+add('polenta','Polenta (semoule de maïs)','F','g',E,{g:2});
+add('nouillesriz','Nouilles de riz','F','g',E,{g:2});
+add('pates','Pâtes','F','g',E,{g:1,alt:'Pâtes certifiées sans gluten'});
+add('spaghetti','Spaghettis','F','g',E,{g:1,alt:'Spaghettis certifiés sans gluten'});
+add('semoule','Semoule de blé (couscous)','F','g',E,{g:1,alt:'Quinoa certifié sans gluten (à cuire 12 min)'});
+add('boulgour','Boulgour','F','g',E,{g:1,alt:'Quinoa certifié sans gluten (à cuire 12 min)'});
+add('gnocchi','Gnocchis','F','g',C,{g:1,alt:'Gnocchis certifiés sans gluten'});
+add('lasagne','Feuilles de lasagne','F','g',E,{g:1,alt:'Lasagnes certifiées sans gluten'});
+add('tortilla','Tortillas de blé','F','pièce',E,{g:1,alt:'Tortillas de maïs certifiées sans gluten'});
+add('pate','Pâte brisée','F','pièce',C,{g:1,alt:'Pâte brisée certifiée sans gluten'});
+add('pain','Pain','F','g',E,{g:1,alt:'Pain certifié sans gluten'});
+const p=(k,n,u,r,x)=>add(k,n,'P',u,r,x);
+p('poulet','Filet de poulet','g',B);p('cuisses','Cuisses de poulet','g',B);p('dinde','Émincé de dinde','g',B);
+p('hacheboeuf','Haché de bœuf pur','g',B);p('boeuf','Bœuf à braiser','g',B);p('steak','Bœuf à poêler (émincé)','g',B);
+p('porc','Filet de porc','g',B);p('saucisse','Saucisses','g',B,{g:2});p('lardons','Lardons','g',B,{g:2});p('jambon','Jambon cuit','g',B,{g:2});
+p('saumon','Saumon','g',B);p('poisson','Poisson blanc (lieu, colin)','g',B);p('crevettes','Crevettes décortiquées','g',B,{g:2});
+p('thon','Thon au naturel (boîte)','g',E);p('maquereau','Maquereau fumé','g',B,{g:2});p('moules','Moules','g',B);
+p('oeuf','Œufs','pièce',C);p('lentilles','Lentilles sèches','g',E,{g:2});p('corail','Lentilles corail','g',E,{g:2});
+p('pois','Pois chiches en boîte','g',E);p('haricotsr','Haricots rouges en boîte','g',E);p('haricotsb','Haricots blancs en boîte','g',E);
+p('tofu','Tofu ferme nature','g',C,{g:2});p('feta','Feta','g',C);p('mozza','Mozzarella','g',C);p('chevre','Fromage de chèvre','g',C);
+add('fromage','Fromage râpé','O','g',C,{g:2});
+add('creme','Crème','O','ml',C);
+add('lait','Lait','O','ml',C);
+add('yaourt','Yaourt nature','O','g',C);
+add('beurre','Beurre','O','g',C);
+add('coco','Lait de coco','O','ml',E);
+add('bouillon','Bouillon (cube)','O','pièce',E,{g:2});
+add('curry','Curry en poudre','O','c. à soupe',E,{g:2});
+add('paprika','Paprika','O','c. à soupe',E,{g:2});
+add('cumin','Cumin','O','c. à café',E,{g:2});
+add('moutarde','Moutarde','O','c. à soupe',E,{g:2});
+add('soja','Sauce soja','O','c. à soupe',E,{g:1,alt:'Sauce tamari certifiée sans gluten'});
+add('farine','Farine de blé','O','g',E,{g:1,alt:'Fécule de maïs certifiée sans gluten (moitié de la quantité)'});
+add('miel','Miel','O','c. à soupe',E);
+add('vinaigre','Vinaigre de cidre','O','c. à soupe',E);
+add('huile','Huile d’olive','O','c. à soupe',E);
+
+// R(nom, minutes, famille, ingrédients pour 6, étapes)
+// famille : volaille, boeuf, porc, poisson, oeuf, vege
+const R=[];
+const r=(n,t,f,i,s)=>R.push({n,t,f,i:i.split(' ').map(x=>{const[k,q]=x.split(':');return[k,+q]}),s:s.split('|')});
+// ---- Volaille
+r('Poulet à la moutarde, poireaux et riz',30,'volaille','poulet:700 poireau:900 riz:400 creme:200 moutarde:2 oignon:1','Cuire le riz.|Émincer les poireaux et l’oignon, les faire fondre 10 min.|Dorer le poulet en dés 6 min.|Ajouter crème et moutarde, mijoter 8 min.');
+r('Waterzooi de poulet express',40,'volaille','poulet:700 pdt:1200 poireau:400 carotte:400 celeri:200 creme:200 bouillon:2 oeuf:2 herbes:1','Cuire pommes de terre et légumes en morceaux dans le bouillon, 15 min.|Ajouter le poulet en morceaux, 12 min.|Mélanger les jaunes à la crème et verser hors du feu.|Parsemer d’herbes.');
+r('Cuisses de poulet rôties, potimarron et pommes de terre',60,'volaille','cuisses:1400 potimarron:1200 pdt:900 oignon:2 ail:4 paprika:1 huile:3','Chauffer le four à 200 °C.|Couper potimarron, pommes de terre et oignons.|Tout mettre dans un plat avec huile, ail et paprika, poulet au-dessus.|Rôtir 45 min.');
+r('Dinde au curry doux, chou-fleur et riz',30,'volaille','dinde:700 choufleur:1000 riz:400 coco:400 curry:2 oignon:2','Cuire le riz.|Faire revenir oignons et curry.|Ajouter la dinde et dorer.|Ajouter chou-fleur et lait de coco, couvrir 15 min.');
+r('Poulet aux chicons et purée',40,'volaille','poulet:700 chicon:1000 pdt:1500 lait:250 beurre:40 miel:1 creme:100','Cuire les pommes de terre et les écraser avec lait et beurre.|Braiser les chicons coupés avec le miel, 15 min.|Dorer le poulet.|Ajouter la crème, mijoter 8 min.');
+r('Blanquette de dinde aux carottes et champignons',45,'volaille','dinde:700 carotte:600 champi:500 riz:400 creme:200 bouillon:2 citron:1','Pocher la dinde et les carottes dans le bouillon, 20 min.|Poêler les champignons.|Cuire le riz.|Lier avec la crème réduite et un filet de citron.');
+r('Poulet citron, courgettes et semoule',30,'volaille','poulet:700 courgette:1000 semoule:400 citron:2 ail:2 huile:3 herbes:1','Dorer le poulet avec l’ail.|Ajouter les courgettes en demi-lunes, 10 min.|Arroser de citron.|Préparer la semoule à l’eau bouillante, ajouter les herbes.');
+r('Fajitas de poulet aux poivrons',30,'volaille','poulet:700 poivron:800 oignon:2 tortilla:12 yaourt:200 paprika:1 cumin:1 salade:200','Émincer poulet, poivrons et oignons.|Saisir le poulet avec les épices.|Ajouter les légumes, 10 min.|Garnir les tortillas avec salade et yaourt.');
+r('Poulet sauté aux asperges et pommes de terre grenaille',35,'volaille','poulet:700 asperge:900 pdt:1200 citron:1 huile:3 herbes:1','Précuire les pommes de terre 12 min.|Les dorer à la poêle.|Saisir le poulet.|Ajouter les asperges en tronçons, 8 min, finir au citron.');
+r('Dinde aux petits pois, carottes et pommes de terre',35,'volaille','dinde:700 petitpois:600 carotte:500 pdt:1200 oignon:2 bouillon:1 herbes:1','Faire revenir oignons et dinde.|Ajouter carottes, pommes de terre et bouillon, 15 min.|Ajouter les petits pois, 8 min.');
+r('Salade de poulet, radis, concombre et quinoa',30,'volaille','poulet:600 quinoa:400 radis:300 concombre:500 yaourt:200 citron:1 herbes:1','Cuire le quinoa puis le refroidir.|Griller le poulet.|Couper radis et concombre.|Mélanger avec une sauce yaourt et citron.');
+r('Wok de dinde aux haricots verts et nouilles',25,'volaille','dinde:700 haricot:700 carotte:300 nouillesriz:400 soja:4 gingembre:20 ail:2','Blanchir les haricots 6 min.|Saisir la dinde avec ail et gingembre.|Ajouter les légumes et la sauce soja.|Mélanger avec les nouilles cuites.');
+r('Poulet aux champignons et tagliatelles',25,'volaille','poulet:700 champi:700 pates:500 creme:200 oignon:1 herbes:1','Cuire les pâtes.|Poêler les champignons et l’oignon.|Ajouter le poulet, 8 min.|Verser la crème, mélanger.');
+r('Poulet aux choux de Bruxelles et patates douces au four',40,'volaille','poulet:700 bxl:900 patate:1100 miel:2 moutarde:2 huile:3','Chauffer le four à 200 °C.|Couper les choux en deux, les patates en dés.|Enrober d’huile, miel et moutarde.|Rôtir 15 min, ajouter le poulet, 20 min.');
+// ---- Bœuf
+r('Bolognaise aux carottes et céleri',40,'boeuf','hacheboeuf:600 spaghetti:500 pelees:800 carotte:400 celeri:200 oignon:2 ail:2 fromage:100','Faire revenir oignons, carottes et céleri.|Ajouter le haché et dorer.|Ajouter les tomates, mijoter 20 min.|Servir sur les spaghettis.');
+r('Carbonnade au miel, carottes et pommes de terre',150,'boeuf','boeuf:1000 carotte:800 oignon:4 pdt:1500 bouillon:2 moutarde:2 miel:2 vinaigre:2','Dorer le bœuf puis les oignons.|Ajouter bouillon, vinaigre, miel et moutarde.|Mijoter 2 h à feu doux avec les carottes.|Servir avec les pommes de terre.');
+r('Hachis parmentier aux poireaux',55,'boeuf','hacheboeuf:600 pdt:1500 poireau:800 lait:250 beurre:40 fromage:120 oignon:1','Préparer une purée.|Faire fondre les poireaux.|Dorer le haché avec l’oignon.|Monter en couches, fromage, 20 min à 200 °C.');
+r('Boulettes sauce tomate, courgettes et riz',35,'boeuf','hacheboeuf:700 pelees:800 courgette:700 riz:400 oeuf:1 oignon:2 ail:2 herbes:1','Mélanger haché, œuf et herbes, former des boulettes.|Les dorer.|Ajouter oignons, tomates et courgettes, 20 min.|Servir avec le riz.');
+r('Chili au bœuf et poivrons',35,'boeuf','hacheboeuf:500 haricotsr:500 poivron:600 pelees:800 riz:400 oignon:2 cumin:2 paprika:1','Faire revenir oignons et poivrons.|Dorer le haché avec les épices.|Ajouter tomates et haricots, 15 min.|Servir avec le riz.');
+r('Bœuf sauté au brocoli et riz',25,'boeuf','steak:700 brocoli:1000 riz:400 soja:4 gingembre:20 ail:2 miel:1','Cuire le riz.|Cuire le brocoli 5 min à la vapeur.|Saisir le bœuf très vite avec ail et gingembre.|Ajouter brocoli, soja et miel.');
+r('Lasagnes à la courge butternut',75,'boeuf','hacheboeuf:500 butternut:1000 lasagne:350 pelees:400 lait:600 farine:50 beurre:50 fromage:150 oignon:2','Cuire la courge en dés avec oignon, haché et tomates.|Préparer une béchamel.|Monter les couches.|Cuire 35 min à 180 °C.');
+r('Potée au chou vert et haché',45,'boeuf','hacheboeuf:600 chouvert:900 pdt:1500 oignon:2 moutarde:2 lait:200 beurre:30','Cuire pommes de terre et chou émincé.|Dorer le haché avec les oignons.|Écraser les pommes de terre avec lait, beurre et moutarde.|Mélanger avec le chou, servir avec le haché.');
+r('Aubergines et bœuf façon moussaka à la poêle',40,'boeuf','hacheboeuf:600 aubergine:900 tomate:600 pdt:900 oignon:2 ail:2 cumin:1 yaourt:200','Précuire les pommes de terre en rondelles.|Dorer les aubergines en dés.|Ajouter haché, oignon, ail et cumin.|Ajouter tomates et pommes de terre, 15 min. Servir avec le yaourt.');
+r('Bœuf aux navets et carottes, polenta',45,'boeuf','steak:700 navet:600 carotte:600 polenta:350 bouillon:2 oignon:2 beurre:30','Faire revenir oignons et légumes.|Ajouter un peu de bouillon, 25 min.|Saisir le bœuf et l’ajouter.|Cuire la polenta, finir au beurre.');
+// ---- Porc
+r('Saucisses, compote de chou rouge et purée',50,'porc','saucisse:800 chourouge:900 pdt:1500 lait:250 beurre:30 miel:2 vinaigre:2 oignon:2','Braiser le chou émincé avec oignon, vinaigre et miel, 35 min.|Préparer la purée.|Cuire les saucisses à la poêle.');
+r('Stoemp aux carottes et saucisses',40,'porc','saucisse:800 pdt:1500 carotte:900 oignon:2 lait:200 beurre:40','Cuire pommes de terre, carottes et oignons ensemble.|Écraser grossièrement avec lait et beurre.|Cuire les saucisses.');
+r('Gratin de chicons au jambon et pommes de terre',55,'porc','jambon:500 chicon:1200 pdt:1200 lait:600 farine:50 beurre:50 fromage:150','Braiser les chicons 20 min.|Cuire les pommes de terre.|Préparer une béchamel avec le fromage.|Enrouler les chicons de jambon, napper, 20 min à 200 °C.');
+r('Filet de porc à la moutarde, panais et pommes de terre rôtis',50,'porc','porc:700 panais:800 pdt:900 moutarde:3 miel:2 huile:3','Chauffer le four à 200 °C.|Rôtir panais et pommes de terre 20 min.|Badigeonner le porc de moutarde et miel.|L’ajouter, 25 min.');
+r('Pâtes aux lardons et choux de Bruxelles',30,'porc','lardons:400 bxl:800 pates:500 creme:200 oignon:1 fromage:80','Cuire les choux coupés en deux 8 min.|Dorer lardons et oignon.|Ajouter les choux, puis la crème.|Mélanger avec les pâtes.');
+r('Porc au caramel, carottes et riz',35,'porc','porc:700 carotte:800 riz:400 soja:4 miel:3 gingembre:20 ail:2 oignon:2','Cuire le riz.|Dorer le porc en lamelles.|Ajouter oignons et carottes fines.|Ajouter miel, soja, ail et gingembre, 10 min.');
+r('Quiche aux poireaux et lardons, salade',50,'porc','pate:2 poireau:900 lardons:300 oeuf:6 creme:300 lait:150 salade:300 fromage:80','Fondre les poireaux avec les lardons.|Garnir les pâtes.|Battre œufs, crème et lait, verser.|Cuire 35 min à 190 °C. Servir avec la salade.');
+r('Porc aux poivrons et pommes de terre à la paprika',40,'porc','porc:700 poivron:800 pdt:1200 pelees:400 paprika:2 oignon:2 ail:2','Dorer le porc.|Ajouter oignons, poivrons et paprika.|Ajouter tomates et pommes de terre en dés.|Mijoter 25 min.');
+r('Salade de pommes de terre, jambon et haricots verts',30,'porc','jambon:500 pdt:1200 haricot:700 oeuf:4 moutarde:1 vinaigre:2 huile:4 herbes:1','Cuire pommes de terre, haricots et œufs.|Couper le jambon.|Préparer la vinaigrette.|Mélanger tiède.');
+r('Porc au chou-fleur et lait de coco',30,'porc','porc:700 choufleur:900 riz:400 coco:400 curry:2 oignon:2 citron:1','Cuire le riz.|Dorer le porc et les oignons.|Ajouter curry, chou-fleur et coco, 15 min.|Finir au citron.');
+r('Saucisses au four, fenouil et pommes de terre',45,'porc','saucisse:800 fenouil:900 pdt:1200 oignon:2 huile:3 citron:1','Chauffer le four à 200 °C.|Couper fenouil, oignons et pommes de terre.|Huiler, rôtir 15 min.|Ajouter les saucisses, 25 min.');
+// ---- Poisson
+r('Saumon, épinards et riz',25,'poisson','saumon:700 epinard:900 riz:400 creme:150 ail:2 citron:1','Cuire le riz.|Faire tomber les épinards avec l’ail, ajouter la crème.|Cuire le saumon 4 min par face.|Servir avec citron.');
+r('Poisson blanc aux poireaux et purée',35,'poisson','poisson:800 poireau:900 pdt:1500 creme:200 lait:200 beurre:30 citron:1','Préparer la purée.|Fondre les poireaux, ajouter la crème.|Poser le poisson dessus, couvrir 10 min.|Citronner.');
+r('Papillotes de poisson, courgettes et riz',35,'poisson','poisson:800 courgette:900 tomate:400 riz:400 citron:2 huile:3 herbes:1','Chauffer le four à 200 °C.|Répartir légumes en fines tranches et poisson sur du papier cuisson.|Huile, citron, herbes, fermer, 20 min.|Cuire le riz.');
+r('Pâtes au thon, tomates et poivrons',25,'poisson','thon:450 pates:500 pelees:800 poivron:500 oignon:2 ail:2 herbes:1','Faire revenir oignons et poivrons.|Ajouter ail et tomates, 12 min.|Ajouter le thon émietté.|Mélanger avec les pâtes.');
+r('Gratin de poisson au chou-fleur',50,'poisson','poisson:700 choufleur:900 pdt:1000 lait:500 farine:40 beurre:40 fromage:120','Précuire chou-fleur et pommes de terre.|Préparer une béchamel.|Monter avec le poisson.|Gratiner 25 min à 200 °C.');
+r('Maquereau fumé, betteraves, pommes de terre et mâche',25,'poisson','maquereau:500 betterave:700 pdt:1200 mache:200 yaourt:200 moutarde:1 citron:1','Cuire les pommes de terre et les betteraves en dés.|Mélanger yaourt, moutarde et citron.|Dresser avec la mâche et le maquereau.');
+r('Moules à la marinière et pommes de terre au four',45,'poisson','moules:3000 celeri:400 poireau:400 oignon:2 pdt:1500 huile:3 herbes:1','Rôtir les pommes de terre en bâtonnets 35 min à 210 °C.|Faire suer les légumes.|Ajouter les moules, couvrir 6 min.|Jeter celles restées fermées.');
+r('Curry de crevettes au brocoli',25,'poisson','crevettes:600 brocoli:900 riz:400 coco:400 curry:2 gingembre:20 citron:1','Cuire le riz.|Chauffer curry et gingembre.|Ajouter coco et brocoli, 8 min.|Ajouter les crevettes, 4 min.');
+r('Saumon rôti, asperges et pommes de terre',35,'poisson','saumon:700 asperge:900 pdt:1200 yaourt:200 citron:1 herbes:1 huile:2','Rôtir les pommes de terre 15 min à 200 °C.|Ajouter asperges et saumon, 15 min.|Servir avec une sauce yaourt, citron et herbes.');
+r('Poisson aux petits pois et riz citronné',25,'poisson','poisson:800 surpois:700 riz:400 oignon:2 creme:150 citron:2 herbes:1','Cuire le riz avec un zeste.|Faire suer l’oignon, ajouter les pois et la crème.|Poser le poisson, couvrir 8 min.');
+r('Bouillabaisse simple au fenouil',40,'poisson','poisson:800 fenouil:600 tomate:600 pdt:1000 oignon:2 ail:3 bouillon:1 paprika:1','Faire revenir oignon, fenouil et ail.|Ajouter tomates, pommes de terre et bouillon, 20 min.|Ajouter le poisson en morceaux, 8 min.');
+r('Taboulé au thon, concombre et tomates',20,'poisson','thon:450 boulgour:400 concombre:500 tomate:600 citron:2 huile:4 herbes:1','Cuire le boulgour et le refroidir.|Couper les légumes.|Mélanger avec thon, citron, huile et herbes.');
+r('Saumon aux choux de Bruxelles et quinoa',30,'poisson','saumon:700 bxl:900 quinoa:400 miel:1 moutarde:2 huile:2','Cuire le quinoa.|Rôtir les choux coupés 12 min à 210 °C.|Ajouter le saumon nappé de miel et moutarde, 12 min.');
+r('Spaghettis aux crevettes et courgettes',25,'poisson','crevettes:600 spaghetti:500 courgette:900 ail:3 citron:1 huile:3 herbes:1','Cuire les spaghettis.|Dorer les courgettes en fins bâtonnets.|Ajouter ail et crevettes, 4 min.|Mélanger avec citron et herbes.');
+// ---- Œufs
+r('Tortilla aux pommes de terre, oignons et salade',40,'oeuf','oeuf:12 pdt:1000 oignon:3 salade:400 huile:4 vinaigre:1','Cuire pommes de terre et oignons à l’huile, 20 min.|Mélanger aux œufs battus.|Cuire 8 min, retourner, 4 min.|Servir avec la salade.');
+r('Œufs à la tomate et poivrons (shakshuka), semoule',30,'oeuf','oeuf:10 poivron:600 pelees:800 oignon:2 ail:2 cumin:1 paprika:1 semoule:350 feta:150','Mijoter oignons, poivrons, épices et tomates, 15 min.|Creuser des puits et casser les œufs.|Couvrir 7 min.|Émietter la feta, servir avec la semoule.');
+r('Gnocchis aux épinards, œufs mollets',20,'oeuf','oeuf:8 gnocchi:1000 epinard:800 creme:200 ail:2 fromage:80','Cuire les œufs 6 min.|Dorer les gnocchis.|Ajouter épinards et ail, puis la crème.|Servir avec les œufs et le fromage.');
+r('Riz sauté aux œufs, chou et carottes',25,'oeuf','oeuf:8 riz:400 chouvert:500 carotte:400 soja:4 gingembre:15 oignon:2','Cuire le riz à l’avance si possible.|Faire sauter les légumes fins.|Pousser sur le côté, brouiller les œufs.|Ajouter riz et soja.');
+r('Œufs florentine et pommes de terre',35,'oeuf','oeuf:10 surepinard:900 pdt:1200 lait:400 farine:35 beurre:35 fromage:100','Cuire les pommes de terre.|Chauffer les épinards.|Préparer une béchamel.|Casser les œufs sur les épinards, napper, 12 min à 200 °C.');
+r('Omelette aux champignons, pommes de terre sautées et salade',30,'oeuf','oeuf:12 champi:600 pdt:1000 salade:300 herbes:1 huile:3 beurre:20','Sauter les pommes de terre en dés.|Poêler les champignons.|Cuire les omelettes.|Servir avec la salade.');
+r('Frittata aux asperges, pommes de terre et chèvre',35,'oeuf','oeuf:10 asperge:700 pdt:900 chevre:150 herbes:1 huile:2','Précuire pommes de terre et asperges.|Les dorer dans une poêle allant au four.|Verser les œufs, ajouter le chèvre.|15 min à 190 °C.');
+r('Galettes de courgettes à la feta et pommes de terre',45,'oeuf','oeuf:6 courgette:1000 feta:200 pdt:1000 farine:80 yaourt:200 herbes:1 huile:4','Râper et presser les courgettes.|Mélanger œufs, feta, farine et herbes.|Cuire les galettes à la poêle.|Servir avec pommes de terre rôties et yaourt.');
+r('Œufs, bettes à la crème et pommes de terre',35,'oeuf','oeuf:10 bette:1000 pdt:1200 creme:200 ail:2 oignon:1','Cuire les pommes de terre.|Cuire les côtes de bettes 8 min puis les feuilles.|Ajouter ail et crème.|Servir avec les œufs au plat.');
+// ---- Végétarien
+r('Dahl de lentilles corail à la butternut',35,'vege','corail:400 butternut:900 riz:350 coco:400 pelees:400 curry:2 gingembre:20 oignon:2 ail:2','Faire revenir oignon, ail, gingembre et curry.|Ajouter courge, lentilles, tomates, coco et eau.|Mijoter 25 min.|Servir avec le riz.');
+r('Couscous de légumes d’hiver aux pois chiches',45,'vege','pois:600 carotte:600 navet:500 butternut:600 semoule:400 oignon:2 cumin:2 bouillon:2','Faire revenir oignons et cumin.|Ajouter les légumes et le bouillon, 30 min.|Ajouter les pois chiches.|Préparer la semoule.');
+r('Potimarron farci au quinoa et chèvre',60,'vege','potimarron:2000 quinoa:350 chevre:250 champi:300 oignon:2 herbes:1 huile:2','Cuire les potimarrons coupés en deux 30 min à 200 °C.|Cuire le quinoa.|Poêler champignons et oignons.|Farcir, ajouter le chèvre, 15 min.');
+r('Risotto aux champignons et haricots blancs',35,'vege','risotto:450 champi:700 haricotsb:500 oignon:2 bouillon:2 fromage:100 beurre:30','Faire suer l’oignon, nacrer le riz.|Ajouter le bouillon louche par louche, 18 min.|Poêler les champignons.|Ajouter haricots, champignons et fromage.');
+r('Risotto aux asperges et petits pois, mozzarella',35,'vege','risotto:450 asperge:600 surpois:300 mozza:350 oignon:2 bouillon:2 citron:1','Faire suer l’oignon, nacrer le riz.|Ajouter le bouillon peu à peu.|Ajouter asperges puis pois en fin de cuisson.|Finir avec mozzarella et zeste.');
+r('Lentilles aux carottes et poireaux, pommes de terre',45,'vege','lentilles:450 carotte:500 poireau:500 pdt:900 oignon:2 bouillon:2 moutarde:2','Faire revenir les légumes.|Ajouter lentilles et eau avec bouillon, 25 min.|Cuire les pommes de terre à part.|Lier à la moutarde.');
+r('Chili végétarien à la patate douce',40,'vege','haricotsr:700 patate:900 pelees:800 celeri:300 carotte:300 oignon:2 cumin:2 paprika:1 riz:300','Faire revenir oignons, céleri, carottes et épices.|Ajouter patate douce et tomates, 20 min.|Ajouter les haricots, 10 min.|Servir avec le riz.');
+r('Pâtes au kale, haricots blancs et citron',25,'vege','pates:500 kale:500 haricotsb:600 ail:3 citron:1 huile:4 fromage:100','Cuire les pâtes, ajouter le kale 4 min avant la fin.|Chauffer ail, huile et haricots.|Mélanger avec citron et fromage.');
+r('Pâtes au brocoli, feta et pois chiches',25,'vege','pates:500 brocoli:900 pois:400 feta:200 ail:2 citron:1 huile:3','Cuire pâtes et brocoli ensemble.|Dorer pois chiches et ail.|Mélanger avec la feta et le citron.');
+r('Ratatouille aux pois chiches et semoule',50,'vege','pois:600 courgette:500 aubergine:500 poivron:400 tomate:600 oignon:2 ail:3 semoule:400','Faire dorer aubergines et oignons.|Ajouter poivrons et courgettes.|Ajouter tomates et ail, 25 min.|Ajouter les pois chiches, servir avec la semoule.');
+r('Tofu sauté aux légumes d’été et nouilles',30,'vege','tofu:600 courgette:500 poivron:400 haricot:300 nouillesriz:400 soja:4 gingembre:20 ail:2','Dorer le tofu en dés.|Sauter les légumes.|Ajouter ail, gingembre et soja.|Mélanger avec les nouilles.');
+r('Salade grecque aux lentilles et pommes de terre',35,'vege','lentilles:350 pdt:900 tomate:700 concombre:500 feta:250 huile:4 vinaigre:2 herbes:1','Cuire lentilles et pommes de terre.|Couper les légumes.|Assembler avec feta et vinaigrette.');
+r('Wraps aux haricots rouges et crudités',25,'vege','tortilla:12 haricotsr:700 carotte:400 salade:300 radis:200 fromage:120 yaourt:200 cumin:1','Écraser les haricots chauds avec le cumin.|Râper les carottes, trancher les radis.|Garnir les tortillas.|Ajouter fromage et yaourt.');
+r('Gratin de chou-fleur et pois chiches, pommes de terre',50,'vege','choufleur:1100 pois:600 pdt:900 lait:600 farine:50 beurre:50 fromage:150','Précuire chou-fleur et pommes de terre.|Préparer une béchamel.|Ajouter les pois chiches.|Gratiner 20 min à 200 °C.');
+r('Soupe-repas céleri-rave, lentilles corail et tartines au fromage',40,'vege','celerirave:800 carotte:300 corail:350 pain:500 fromage:200 oignon:2 bouillon:2','Faire revenir les oignons.|Ajouter légumes, lentilles, eau et bouillon, 25 min.|Mixer.|Griller le pain avec le fromage.');
+r('Tarte aux tomates et mozzarella, salade de haricots blancs',45,'vege','pate:2 tomate:1000 mozza:350 haricotsb:500 salade:300 moutarde:2 huile:3 vinaigre:2','Étaler les pâtes, tartiner de moutarde.|Garnir de tomates et mozzarella.|Cuire 30 min à 200 °C.|Servir avec salade et haricots.');
+r('Épinards et pois chiches au curry, riz',25,'vege','pois:800 epinard:800 riz:400 coco:400 curry:2 oignon:2 ail:2','Cuire le riz.|Faire revenir oignon, ail et curry.|Ajouter pois chiches et coco, 10 min.|Ajouter les épinards.');
+// ---- Rapides d'hiver
+r('Dinde aux poireaux, moutarde et gnocchis',25,'volaille','dinde:700 poireau:800 gnocchi:1000 creme:200 moutarde:2','Émincer finement les poireaux et les fondre 8 min.|Dorer la dinde.|Ajouter crème et moutarde.|Dorer les gnocchis et mélanger.');
+r('Poulet, champignons et chou kale au riz',30,'volaille','poulet:700 champi:500 kale:400 riz:400 soja:3 ail:2 miel:1','Cuire le riz.|Saisir le poulet.|Ajouter champignons et kale, 8 min.|Assaisonner avec ail, soja et miel.');
+r('Haché sauté au chou vert et nouilles',25,'boeuf','hacheboeuf:600 chouvert:700 carotte:300 nouillesriz:400 soja:4 gingembre:20 ail:2','Émincer finement chou et carottes.|Dorer le haché avec ail et gingembre.|Ajouter les légumes, 10 min.|Mélanger avec nouilles et soja.');
+r('Pâtes au jambon et champignons',20,'porc','jambon:500 champi:700 pates:500 creme:200 oignon:1 fromage:80','Cuire les pâtes.|Poêler champignons et oignon.|Ajouter jambon et crème.|Mélanger.');
+r('Émincé de porc aux poireaux et polenta',30,'porc','porc:700 poireau:900 polenta:350 creme:150 moutarde:2 bouillon:2','Fondre les poireaux.|Saisir le porc.|Ajouter crème et moutarde.|Cuire la polenta dans le bouillon.');
+r('Crevettes aux poireaux et tagliatelles',25,'poisson','crevettes:600 poireau:900 pates:500 creme:200 citron:1','Cuire les pâtes.|Fondre les poireaux émincés.|Ajouter crème et crevettes, 4 min.|Citronner.');
+r('Poisson poêlé, carottes au cumin et semoule',30,'poisson','poisson:800 carotte:900 semoule:400 cumin:2 citron:1 huile:3 yaourt:150','Cuire les carottes en fines rondelles avec le cumin.|Préparer la semoule.|Poêler le poisson.|Servir avec yaourt citronné.');
+r('Pois chiches aux champignons, paprika et riz',25,'vege','pois:700 champi:700 riz:400 creme:200 paprika:2 oignon:2 herbes:1','Cuire le riz.|Poêler oignons et champignons.|Ajouter paprika, pois chiches et crème.|Mijoter 10 min.');
+r('Gnocchis au potimarron et chèvre',30,'vege','gnocchi:1000 potimarron:900 chevre:250 oignon:2 huile:3 herbes:1','Couper le potimarron en petits dés et le sauter 15 min.|Ajouter l’oignon.|Dorer les gnocchis.|Mélanger avec le chèvre.');
+
+const J=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const ICO={volaille:'🍗',boeuf:'🥩',porc:'🥓',poisson:'🐟',oeuf:'🥚',vege:'🌿'};
+const BY=Object.fromEntries(R.map(x=>[x.n,x]));
+let S={pers:6,sg:false,fz:true,fav:[],weeks:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem('menus1')||'{}'))}catch(e){}
+if(S.v!==2){S.v=2;S.weeks={}}
+const save=()=>{try{localStorage.setItem('menus1',JSON.stringify(S))}catch(e){}};
+let view='semaine',off=0,open=null,back=null,step=-1,q='',onlySeason=true;
+const monday=o=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+7*o);return d};
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const monthOf=o=>{const d=monday(o);d.setDate(d.getDate()+3);return d.getMonth()+1};
+// surgelés acceptés hors saison
+const FZ={haricot:'Haricots verts surgelés',brocoli:'Brocoli surgelé',choufleur:'Chou-fleur surgelé',epinard:'Épinards en branches surgelés',petitpois:'Petits pois surgelés',bxl:'Choux de Bruxelles surgelés',carotte:'Carottes surgelées',poireau:'Poireaux surgelés',courgette:'Courgettes surgelées',poivron:'Poivrons surgelés',asperge:'Asperges vertes surgelées',butternut:'Butternut en cubes surgelée',champi:'Champignons surgelés'};
+const FRAIS_OBLIGE=['Galettes de courgettes à la feta et pommes de terre','Salade de poulet, radis, concombre et quinoa'];
+const off_=(k,m)=>I[k].m&&!I[k].m.includes(m);
+const frozen=(x,m)=>x.i.some(([k])=>off_(k,m)&&FZ[k]);
+const inSeason=(x,m)=>x.i.every(([k])=>!off_(k,m));
+const ok=(x,m)=>inSeason(x,m)||(S.fz&&!FRAIS_OBLIGE.includes(x.n)&&x.i.every(([k])=>!off_(k,m)||FZ[k]));
+// rotation des légumes : nombre maximum de plats par semaine
+const GRP={bxl:'chou',chouvert:'chou',chourouge:'chou',kale:'chou',choufleur:'chou',brocoli:'chou',potimarron:'courge',butternut:'courge',surpois:'petitpois',surharicot:'haricot',surepinard:'epinard',pelees:'tomate',mache:'salade'};
+const MAX={carotte:3,tomate:2,salade:2,celeri:2};
+const groups=x=>[...new Set(x.i.filter(([k])=>I[k].c==='V'||I[k].c==='S').map(([k])=>GRP[k]||k))];
+const excess=names=>{const c={};names.forEach(n=>groups(BY[n]).forEach(g=>c[g]=(c[g]||0)+1));return Object.entries(c).reduce((s,[g,v])=>s+Math.max(0,v-(MAX[g]||1)),0)};
+const starch=x=>x.i.find(([k])=>I[k].c==='F')[0];
+const gluten=x=>x.i.filter(([k])=>I[k].g===1);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function pick(day,fam,m,used,recent,starches){
+  let c=R.filter(x=>ok(x,m)&&!used.includes(x.n));
+  const keep=f=>{const n=c.filter(f);if(n.length)c=n};
+  if(day<5){const n=c.filter(x=>x.t<=30);if(n.length)c=n;else keep(x=>x.t<=45)}
+  const base=excess(used);keep(x=>excess(used.concat(x.n))===base);
+  if(fam)keep(x=>x.f===fam);
+  keep(x=>(starches[starch(x)]||0)<2);
+  if(used.filter(n=>frozen(BY[n],m)).length>=3)keep(x=>!frozen(x,m));
+  keep(x=>!recent.includes(x.n));
+  const w=c.flatMap(x=>Array((inSeason(x,m)?3:1)*(S.fav.includes(x.n)?2:1)).fill(x));
+  return w[Math.random()*w.length|0].n;
+}
+function recentNames(o){return[o-2,o-1].flatMap(i=>(S.weeks[key(monday(i))]||{d:[]}).d)}
+function build(o,old){let best,score=1e9;for(let t=0;t<60&&score;t++){const w=attempt(o,old),s=excess(w.d);if(s<score){best=w;score=s}}return best}
+function attempt(o,old){
+  const m=monthOf(o),w=old||{d:[],lock:[],done:[],chk:{}},d=Array(7),used=[],st={};
+  const put=(i,n)=>{d[i]=n;used.push(n);const s=starch(BY[n]);st[s]=(st[s]||0)+1};
+  for(let i=0;i<7;i++)if(w.lock[i]&&BY[w.d[i]])put(i,w.d[i]);
+  const fams=['volaille','vege','poisson','boeuf','porc','oeuf','vege'];
+  used.forEach(n=>{const k=fams.indexOf(BY[n].f);fams.splice(k<0?0:k,1)});
+  shuffle(fams);
+  for(let i=0;i<7;i++)if(!d[i])put(i,pick(i,fams.pop(),m,used,recentNames(o).concat(w.d),st));
+  return{d,lock:w.lock,done:w.lock.map((l,i)=>l&&w.done[i]),chk:{}};
+}
+function week(o){const k=key(monday(o));let w=S.weeks[k];if(!w||w.d.some(n=>!BY[n])){w=S.weeks[k]=build(o);save()}return w}
+function swap(i){const w=week(off),st={};w.d.forEach((n,j)=>{if(j!==i){const s=starch(BY[n]);st[s]=(st[s]||0)+1}});
+  const others=w.d.filter((n,j)=>j!==i),old=w.d[i];let n=pick(i,BY[old].f,monthOf(off),others.concat(old).filter(n=>n!==old),recentNames(off).concat(old),st);w.d[i]=n;w.done[i]=false;w.chk={};save();render()}
+const fr=n=>String(n).replace('.',',');
+function qty(k,v){const u=I[k].u;
+  if(u==='g'){if(v>=1000)return fr(Math.round(v/50)/20)+' kg';return Math.max(5,Math.round(v/10)*10)+' g'}
+  if(u==='ml')return Math.round(v/10)*10+' ml';
+  if(u==='pièce'||u==='botte'||u==='gousse'){const n=Math.ceil(v-.05);return n+' '+(u==='pièce'?'':u+(n>1?'s':''))}
+  return fr(Math.max(.5,Math.round(v*2)/2))+' '+u}
+const iname=(k,m)=>S.sg&&I[k].g===1?I[k].alt:(off_(k,m)&&FZ[k])||I[k].n;
+const check=k=>S.sg&&I[k].g===2?' <span class="small">⚠️ vérifier : sans gluten</span>':'';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const meta=(x,m=monthOf(off))=>`${ICO[x.f]} ${x.t} min${frozen(x,m)&&ok(x,m)?' · ❄️ avec surgelés':''}${gluten(x).length?' · alternative sans gluten':''}`;
+const heart=n=>`<button data-a="fav" data-v="${esc(n)}" aria-label="Favori">${S.fav.includes(n)?'❤️':'🤍'}</button>`;
+const weekTabs=()=>`<div class="row">${['Cette semaine','Semaine prochaine'].map((t,i)=>`<button class="${off===i?'on':''}" data-a="off" data-v="${i}">${t}</button>`).join('')}</div>`;
+const sgBtn=()=>`<button class="${S.sg?'on':''}" data-a="sg">${S.sg?'✓ ':''}Sans gluten</button>`;
+const GFWARN='<div class="warn">En cas de maladie cœliaque : acheter les produits marqués « sans gluten », lire chaque étiquette, et utiliser une eau, des ustensiles et des surfaces sans trace de gluten.</div>';
+const V={
+semaine(){const w=week(off),d=monday(off);
+  return`<h1>7 soupers de saison</h1><div class="meta">Semaine du ${d.getDate()} ${MOIS[d.getMonth()]} · ${S.pers} personnes</div>${weekTabs()}<div class="row">${sgBtn()}<button data-a="new">🔄 Nouveau menu</button></div>`+
+  w.d.map((n,i)=>{const x=BY[n];return`<div class="card ${w.done[i]?'done':''}"><div class="day">${J[i]}</div><button class="name" data-a="open" data-v="${esc(n)}">${x.n}</button><div class="meta">${meta(x)}</div><div class="row">${heart(n)}<button class="${w.lock[i]?'on':''}" data-a="lock" data-v="${i}">${w.lock[i]?'🔒 Gardé':'🔓 Garder'}</button><button data-a="swap" data-v="${i}" ${w.lock[i]?'disabled':''}>⇄ Changer</button><button data-a="done" data-v="${i}">${w.done[i]?'✓ Cuisiné':'Cuisiné ?'}</button></div></div>`}).join('')},
+courses(){const w=week(off),tot={};w.d.forEach(n=>BY[n].i.forEach(([k,v])=>tot[k]=(tot[k]||0)+v*S.pers/6));
+  const keys=Object.keys(tot),done=keys.filter(k=>w.chk[k]).length;
+  return`<h1>Liste de courses</h1><div class="meta">${done} / ${keys.length} cochés. Coche aussi ce que tu as déjà.</div>${weekTabs()}<div class="row">${sgBtn()}<button data-a="copy">📋 Copier ce qui reste</button></div>${S.sg?GFWARN:''}`+
+  ['Fruits & légumes','Boucherie & poisson','Crèmerie & œufs','Épicerie','Surgelés'].map(r=>{const m=monthOf(off),rayon=k=>off_(k,m)&&FZ[k]?'Surgelés':I[k].r;const l=keys.filter(k=>rayon(k)===r).sort((a,b)=>I[a].n.localeCompare(I[b].n,'fr'));return l.length?`<h2>${r}</h2>`+l.map(k=>`<label class="item"><input type="checkbox" data-chk="${k}" ${w.chk[k]?'checked':''}><span>${iname(k,m)} : <b>${qty(k,tot[k])}</b>${check(k)}</span></label>`).join(''):''}).join('')},
+recettes(){return`<h1>Toutes les recettes</h1><input type="search" id="q" placeholder="Chercher un plat ou un ingrédient" value="${esc(q)}"><div class="row"><button class="${onlySeason?'on':''}" data-a="season">${onlySeason?'✓ ':''}Faisables en ${MOIS[monthOf(0)-1]}</button></div><div id="list">${list()}</div>`},
+favoris(){return`<h1>Mes favoris</h1>`+(S.fav.filter(n=>BY[n]).map(card).join('')||'<p>Touche 🤍 sur un plat pour le retrouver ici. Les favoris reviennent plus souvent dans tes menus.</p>')},
+reglages(){return`<h1>Réglages</h1><h2>Nombre de personnes</h2><div class="row"><button data-a="pers" data-v="-1">−</button><b>${S.pers}</b><button data-a="pers" data-v="1">+</button></div><p class="meta">Les quantités sont prévues pour 6 (4 adultes et 2 enfants), puis recalculées.</p><h2>Gluten</h2>${sgBtn()}${GFWARN}<h2>Surgelés</h2><button class="${S.fz?'on':''}" data-a="fz">${S.fz?'✓ ':''}Surgelés hors saison</button><h2>Saisons</h2><p>Légumes frais selon le calendrier de Bruxelles Environnement (récolte et conservation en Belgique). Hors saison, certains légumes sont remplacés par des surgelés (3 plats par semaine au maximum). Les conserves, le citron, l’ail et l’oignon sont proposés toute l’année.</p><p class="meta">Tes menus et favoris sont enregistrés uniquement sur cet appareil.</p>`}
+};
+const card=n=>{const x=BY[n];return`<div class="card"><button class="name" data-a="open" data-v="${esc(n)}">${x.n}</button><div class="meta">${meta(x,monthOf(0))}${ok(x,monthOf(0))?'':' · hors saison'}</div><div class="row">${heart(n)}</div></div>`};
+function list(){const t=q.toLowerCase();const l=R.filter(x=>(!onlySeason||ok(x,monthOf(0)))&&(!t||(x.n+' '+x.i.map(([k])=>I[k].n).join(' ')).toLowerCase().includes(t)));return`<p class="meta">${l.length} recettes</p>`+l.map(x=>card(x.n)).join('')}
+function recipe(){const x=BY[open],g=gluten(x),risk=x.i.filter(([k])=>I[k].g===2);
+  if(step>=0)return`<button data-a="step" data-v="-1">✕ Quitter la cuisine</button><h2>Étape ${step+1} sur ${x.s.length}</h2><p class="cook">${x.s[step]}</p><div class="row">${step?`<button data-a="step" data-v="${step-1}">← Avant</button>`:''}${step<x.s.length-1?`<button class="main" data-a="step" data-v="${step+1}">Suivant →</button>`:`<button class="main" data-a="step" data-v="-1">Terminé</button>`}</div>`;
+  return`<button data-a="close">← Retour</button><h1>${x.n}</h1><div class="meta">${ICO[x.f]} ${x.t} min · ${S.pers} personnes</div><div class="row">${heart(x.n)}${sgBtn()}</div>`+
+  (g.length&&!S.sg?`<div class="warn"><b>Sans gluten ?</b><br>${g.map(([k])=>`${I[k].n} → ${I[k].alt}`).join('<br>')}</div>`:'')+
+  (!S.sg&&risk.length?`<p class="small">Pour une version sans gluten, vérifier aussi l’étiquette : ${risk.map(([k])=>I[k].n.toLowerCase()).join(', ')}.</p>`:'')+(S.sg?GFWARN:'')+
+  `<h2>Ingrédients</h2>${x.i.map(([k,v])=>`<label class="item"><input type="checkbox"><span>${iname(k,monthOf(off))} : <b>${qty(k,v*S.pers/6)}</b>${check(k)}</span></label>`).join('')}<p class="small">Sel, poivre et eau en plus.</p><h2>Préparation</h2><ol>${x.s.map(s=>`<li>${s}</li>`).join('')}</ol><button class="main" data-a="step" data-v="0">👩‍🍳 Mode cuisine</button>`}
+function render(){const a=document.getElementById('app');a.innerHTML=open?recipe():V[view]();
+  document.getElementById('nav').innerHTML=[['semaine','📅','Semaine'],['courses','🛒','Courses'],['recettes','📖','Recettes'],['favoris','❤️','Favoris'],['reglages','⚙️','Réglages']].map(([v,i,t])=>`<button class="${view===v?'on':''}" data-a="view" data-v="${v}">${i}<br>${t}</button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a==='view'){view=v;open=null;step=-1;scrollTo(0,0)}
+  else if(a==='off')off=+v;
+  else if(a==='sg')S.sg=!S.sg;
+  else if(a==='fz'){S.fz=!S.fz;S.weeks={}}
+  else if(a==='new')S.weeks[key(monday(off))]=build(off,week(off));
+  else if(a==='lock'){const w=week(off);w.lock[v]=!w.lock[v]}
+  else if(a==='done'){const w=week(off);w.done[v]=!w.done[v]}
+  else if(a==='swap')return swap(+v);
+  else if(a==='fav')S.fav=S.fav.includes(v)?S.fav.filter(n=>n!==v):S.fav.concat(v);
+  else if(a==='open'){back=scrollY;open=v;step=-1;render();scrollTo(0,0);return}
+  else if(a==='close'){open=null;render();scrollTo(0,back);return}
+  else if(a==='step'){step=+v;scrollTo(0,0)}
+  else if(a==='pers')S.pers=Math.min(14,Math.max(1,S.pers+ +v));
+  else if(a==='season')onlySeason=!onlySeason;
+  else if(a==='copy'){const t=[...document.querySelectorAll('[data-chk]')].filter(c=>!c.checked).map(c=>'- '+c.nextElementSibling.textContent).join('\n');
+    const fail=()=>b.textContent='Copie impossible ici';try{navigator.clipboard.writeText(t).then(()=>b.textContent='✓ Copié',fail)}catch(x){fail()}return}
+  save();render()});
+document.addEventListener('change',e=>{const k=e.target.dataset.chk;if(k){week(off).chk[k]=e.target.checked;save();render()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;document.getElementById('list').innerHTML=list()}});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
